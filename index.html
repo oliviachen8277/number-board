@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 關鍵設定：確保雲端國語語音請求不會因為 Referrer 被阻擋 -->
+  <meta name="referrer" content="no-referrer" />
+  <title>1 ~ 100 台灣國語點讀百數表</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FFFBF2;
+      color: #2D3142;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 活潑的彈跳動畫 */
+    @keyframes tilePop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.13) rotate(-2deg); }
+      75% { transform: scale(0.96) rotate(1deg); }
+      100% { transform: scale(1.04) rotate(0deg); }
+    }
+
+    @keyframes praisePop {
+      0% { opacity: 0; transform: scale(0.75) translateY(8px); }
+      60% { opacity: 1; transform: scale(1.06) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    @keyframes floatStar {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      100% { opacity: 0; transform: translateY(-48px) scale(1.3); }
+    }
+
+    .tile-active {
+      background: linear-gradient(135deg, #FF7B54 0%, #FF6347 100%) !important;
+      color: #FFFFFF !important;
+      border-color: #E85034 !important;
+      box-shadow: 0 8px 18px -4px rgba(255, 107, 74, 0.45);
+      animation: tilePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      z-index: 10;
+    }
+
+    .tile-active .tile-hanzi {
+      color: #FFF4E6 !important;
+    }
+
+    .tile-wrong {
+      animation: gentleShake 0.32s ease-in-out;
+      background-color: #FEE2E2 !important;
+      border-color: #F87171 !important;
+    }
+
+    .tile-completed {
+      background-color: #DCFCE7 !important;
+      border-color: #4ADE80 !important;
+      color: #166534 !important;
+    }
+
+    .star-particle {
+      position: fixed;
+      pointer-events: none;
+      font-size: 1.5rem;
+      z-index: 9999;
+      animation: floatStar 0.85s ease-out forwards;
+    }
+
+    .praise-banner-anim {
+      animation: praisePop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 隱藏滾動條但保持可滑動 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-3 px-2 sm:py-5 sm:px-4 md:px-6 flex flex-col items-center">
+
+  <div class="w-full max-w-5xl space-y-3 sm:space-y-4">
+
+    <!-- 1. 頂部標題與模式切換列 -->
+    <header class="bg-white rounded-3xl px-4 py-3 sm:px-6 sm:py-3.5 shadow-sm border border-[#F3EAD8] flex flex-col md:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="bg-gradient-to-r from-[#FF7B54] to-[#FF6347] text-white font-extrabold text-xs sm:text-sm px-3.5 py-1.5 rounded-full shadow-sm tracking-wide">
+          1 ~ 100
+        </span>
+        <h1 class="text-lg sm:text-xl font-black text-[#2D3142] tracking-tight">
+          台灣國語點讀百數表
+        </h1>
+      </div>
+
+      <!-- 三大互動學習模式 -->
+      <nav class="flex flex-wrap items-center justify-center gap-2" aria-label="學習模式">
+        <button id="mode-free" onclick="setMode('free')"
+          class="mode-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 bg-[#FF7B54] text-white shadow-sm">
+          <span>👆</span><span>自由點讀</span>
+        </button>
+        <button id="mode-train" onclick="setMode('train')"
+          class="mode-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 bg-[#FFF8EB] text-[#5C554B] hover:bg-[#FDECCE] border border-[#EFE3CC]">
+          <span>🚂</span><span>接龍數數</span>
+        </button>
+        <button id="mode-quiz" onclick="setMode('quiz')"
+          class="mode-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5 bg-[#FFF8EB] text-[#5C554B] hover:bg-[#FDECCE] border border-[#EFE3CC]">
+          <span>👂</span><span>聽音找數字</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 2. 目前數字展示與狀態引導列 -->
+    <section class="bg-white rounded-3xl p-3.5 sm:p-5 shadow-sm border border-[#F3EAD8] flex flex-col lg:flex-row items-center justify-between gap-4">
+      
+      <!-- 左側虛線大字卡 -->
+      <div class="w-full lg:w-auto flex items-center justify-between sm:justify-start gap-4 bg-[#FFFDF8] border-2 border-dashed border-[#F4C46B] rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3">
+        <div id="active-digit" class="text-4xl sm:text-5xl font-black text-[#FF6B4A] min-w-[3.2rem] text-center leading-none">
+          1
+        </div>
+        <div class="flex flex-col items-start gap-1.5">
+          <div class="flex items-center gap-2">
+            <span id="active-hanzi" class="text-xl sm:text-2xl font-black text-[#2D3142] tracking-wider">
+              一
+            </span>
+            <span id="speaking-dot" class="w-2.5 h-2.5 rounded-full bg-[#FF9F1C] opacity-30 transition-opacity duration-200"></span>
+          </div>
+          <button onclick="replayCurrent()"
+            class="bg-[#FBD160] hover:bg-[#F9C43B] active:scale-95 text-[#4A3B18] text-xs font-extrabold px-3 py-1 rounded-full transition-all flex items-center gap-1 shadow-xs">
+            <span>🔊</span><span>點擊重聽</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 中間提示對話框 + 模式下附屬控制 -->
+      <div class="flex-1 flex flex-col items-center justify-center text-center gap-2">
+        <div id="prompt-bubble"
+          class="bg-[#F0F9FA] border border-[#BCE3E8] text-[#1E5663] font-bold text-sm sm:text-base px-5 py-2.5 rounded-2xl shadow-2xs transition-all">
+          點任何一個數字，就會唸給你聽喔！
+        </div>
+
+        <!-- 接龍模式 / 聽音模式 快捷列 -->
+        <div id="sub-controls" class="hidden flex-wrap items-center justify-center gap-2 text-xs">
+          <!-- 由 JS 動態填入 -->
+        </div>
+      </div>
+
+      <!-- 右側自動數數按鈕 -->
+      <div class="w-full lg:w-auto flex justify-center">
+        <button id="auto-play-btn" onclick="toggleAutoPlay()"
+          class="w-full sm:w-auto bg-gradient-to-r from-[#38B2AC] to-[#2C9A94] hover:from-[#319795] hover:to-[#288984] active:scale-95 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2">
+          <span id="auto-play-icon">▶</span>
+          <span id="auto-play-label">自動從 1 數到 100</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 聲音角色、語速與顯示設定列 -->
+    <section class="bg-white rounded-2xl px-4 py-2.5 shadow-sm border border-[#F3EAD8] flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm">
+      
+      <!-- 左側開關群組 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="toggle-hanzi-btn" onclick="toggleShowHanzi()"
+          class="px-3 py-1.5 rounded-xl font-bold border border-[#E5DEC9] bg-[#FAF7F0] text-[#4A453E] hover:bg-[#F2ECE0] transition-colors">
+          顯示國字：關
+        </button>
+        <button id="toggle-sfx-btn" onclick="toggleSfx()"
+          class="px-3 py-1.5 rounded-xl font-bold border border-[#F5D28C] bg-[#FFF4D9] text-[#7A5612] hover:bg-[#FDE8B4] transition-colors">
+          音效：開
+        </button>
+      </div>
+
+      <!-- 右側聲音角色與語速選擇 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- 聲音角色選擇 (女生 / 男生 / 小孩) -->
+        <div class="flex items-center gap-1 bg-[#FFF8EB] p-1 rounded-xl border border-[#EFE3CC]" role="group" aria-label="聲音角色選擇">
+          <span class="font-bold text-[#6E685F] pl-1.5 hidden sm:inline">聲音：</span>
+          <button id="char-female" onclick="setVoiceCharacter('female')"
+            class="char-btn px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all bg-[#FF7B54] text-white shadow-2xs">
+            👩 女生
+          </button>
+          <button id="char-male" onclick="setVoiceCharacter('male')"
+            class="char-btn px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all text-[#5C554B] hover:bg-[#FDECCE]">
+            👨 男生
+          </button>
+          <button id="char-child" onclick="setVoiceCharacter('child')"
+            class="char-btn px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all text-[#5C554B] hover:bg-[#FDECCE]">
+            🧒 小孩
+          </button>
+        </div>
+
+        <!-- 語速選擇 -->
+        <div class="flex items-center gap-1.5">
+          <label for="rate-select" class="font-bold text-[#6E685F]">語速：</label>
+          <select id="rate-select" onchange="onRateChange()"
+            class="bg-[#FFFDF9] border border-[#E2D9C8] rounded-xl px-2.5 py-1.5 font-bold text-[#2D3142] focus:outline-none focus:border-[#FF7B54]">
+            <option value="0.82">慢速（初學）</option>
+            <option value="1.0" selected>正常（台灣國語）</option>
+            <option value="1.15">稍快</option>
+          </select>
+        </div>
+
+        <!-- 試聽按鈕 -->
+        <button onclick="testVoice()" title="試聽目前選擇的聲音角色"
+          class="bg-[#EBF8FF] hover:bg-[#BEE3F8] active:scale-95 text-[#2B6CB0] border border-[#90CDF4] font-extrabold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1">
+          <span>🔊</span><span>試聽聲音</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. 1 ~ 100 百數表主網格 -->
+    <main class="bg-white rounded-3xl p-2.5 sm:p-4 md:p-5 shadow-sm border border-[#F3EAD8]">
+      <div id="number-grid" class="grid grid-cols-10 gap-1.5 sm:gap-2 md:gap-2.5" role="grid" aria-label="1到100百數表">
+        <!-- 由 JavaScript 動態生成 1 ~ 100 方塊 -->
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 台灣國語數字轉換邏輯 (1 ~ 100)
+    // ==========================================
+    const DIGITS_ZH = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+    function numberToTaiwanMandarin(n) {
+      if (n === 100) return '一百';
+      if (n <= 10) {
+        return n === 10 ? '十' : DIGITS_ZH[n];
+      }
+      const tens = Math.floor(n / 10);
+      const ones = n % 10;
+      if (tens === 1) {
+        // 11 ~ 19 在台灣國語唸作「十一」到「十九」
+        return '十' + (ones === 0 ? '' : DIGITS_ZH[ones]);
+      }
+      // 20 ~ 99 唸作「二十」到「九十九」
+      return DIGITS_ZH[tens] + '十' + (ones === 0 ? '' : DIGITS_ZH[ones]);
+    }
+
+    // 預先建立 1~100 對照表
+    const NUMBER_DATA = Array.from({ length: 100 }, (_, idx) => {
+      const num = idx + 1;
+      return {
+        num,
+        zh: numberToTaiwanMandarin(num),
+        row: Math.floor(idx / 10),
+        isTen: num % 10 === 0
+      };
+    });
+
+    // ==========================================
+    // 2. 應用程式狀態管理
+    // ==========================================
+    const PRAISE_PHRASES = [
+      '答對了',
+      '你很棒',
+      '你有仔細聽，很好',
+      '可頌加油'
+    ];
+
+    const state = {
+      mode: 'free',           // 'free' | 'train' | 'quiz'
+      selectedNum: 1,
+      showHanzi: false,
+      sfxEnabled: true,
+      speechRate: 1.0,
+      voiceCharacter: 'female', // 'female' | 'male' | 'child'
+      localChineseVoices: [],
+      isAutoPlaying: false,
+      autoPlayTimer: null,
+      celebrationTimer: null,
+      isCelebrating: false,
+      // 範圍與答題狀態
+      gameMaxRange: 100,      // 20 | 50 | 100
+      trainExpected: 1,
+      trainCompleted: new Set(),
+      trainScore: 0,
+      quizTarget: null,
+      quizScore: 0,
+      quizStreak: 0,
+      audioUnlocked: false
+    };
+
+    // 每列柔和粉彩色系 (對應 1-10, 11-20 ... 91-100)
+    const ROW_THEMES = [
+      { bg: 'bg-[#FFF0ED]', border: 'border-[#FFD4CC]', tenBorder: 'border-[#FF9E8A]' }, // 1-10 珊瑚粉
+      { bg: 'bg-[#FFF5E6]', border: 'border-[#FFE0B2]', tenBorder: 'border-[#FFB74D]' }, // 11-20 蜜桃橘
+      { bg: 'bg-[#FEFCE8]', border: 'border-[#FEF08A]', tenBorder: 'border-[#FACC15]' }, // 21-30 奶油黃
+      { bg: 'bg-[#ECFDF5]', border: 'border-[#A7F3D0]', tenBorder: 'border-[#34D399]' }, // 31-40 薄荷綠
+      { bg: 'bg-[#ECFEFF]', border: 'border-[#A5F3FC]', tenBorder: 'border-[#22D3EE]' }, // 41-50 天空藍
+      { bg: 'bg-[#EFF6FF]', border: 'border-[#BFDBFE]', tenBorder: 'border-[#60A5FA]' }, // 51-60 矢車菊藍
+      { bg: 'bg-[#F5F3FF]', border: 'border-[#DDD6FE]', tenBorder: 'border-[#A78BFA]' }, // 61-70 薰衣草紫
+      { bg: 'bg-[#FDF2F8]', border: 'border-[#FBCFE8]', tenBorder: 'border-[#F472B6]' }, // 71-80 櫻花粉
+      { bg: 'bg-[#FFF7ED]', border: 'border-[#FED7AA]', tenBorder: 'border-[#FB923C]' }, // 81-90 杏桃橘
+      { bg: 'bg-[#F0FDFA]', border: 'border-[#99F6E4]', tenBorder: 'border-[#2DD4BF]' }  // 91-100 湖水綠
+    ];
+
+    // ==========================================
+    // 3. Web Audio API 溫和木琴音效合成 (免外部音檔)
+    // ==========================================
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      state.audioUnlocked = true;
+    }
+
+    function playPopSound(pitchMultiplier = 1.0) {
+      if (!state.sfxEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        const baseFreq = 440 * pitchMultiplier;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.08);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } catch (e) {
+        // 忽略音效異常
+      }
+    }
+
+    function playSuccessChime() {
+      if (!state.sfxEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const now = audioCtx.currentTime + idx * 0.075;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    function playGentleErrorSound() {
+      if (!state.sfxEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.linearRampToValueAtTime(210, now + 0.18);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.12, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } catch (e) {}
+    }
+
+    /**
+     * 答對時的隨機三大慶祝音效：
+     * 1. 'clap'   : 熱情拍手鼓掌聲 (多層帶通濾波白噪音模擬真實掌聲)
+     * 2. 'happy'  : 開心亮晶晶鈴聲 (明亮大三和弦上行琶音)
+     * 3. 'joyful' : 歡樂慶祝小號/木琴旋律 (活潑勝利小短曲)
+     * 完成後透過 onComplete 接著唸出中文鼓勵詞！
+     */
+    function playRandomCelebrationSfx(onComplete) {
+      if (!state.sfxEnabled) {
+        setTimeout(() => {
+          if (onComplete) onComplete();
+        }, 120);
+        return;
+      }
+
+      try {
+        ensureAudioContext();
+        if (!audioCtx) {
+          if (onComplete) onComplete();
+          return;
+        }
+
+        const types = ['clap', 'happy', 'joyful'];
+        const chosen = types[Math.floor(Math.random() * types.length)];
+        const now = audioCtx.currentTime;
+
+        if (chosen === 'clap') {
+          // 1. 熱情拍手聲 (12下錯落有致的掌聲，持續約 1.05 秒)
+          const clapCount = 12;
+          for (let i = 0; i < clapCount; i++) {
+            const startTime = now + i * 0.075 + (Math.random() * 0.02);
+            const duration = 0.09;
+            const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let j = 0; j < bufferSize; j++) {
+              data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.28));
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1100 + Math.random() * 500, startTime);
+            filter.Q.setValueAtTime(1.4, startTime);
+
+            const gain = audioCtx.createGain();
+            const peak = (i % 3 === 0 ? 0.34 : 0.24) * (1 - i * 0.03);
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.linearRampToValueAtTime(peak, startTime + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start(startTime);
+            noise.stop(startTime + duration);
+          }
+          setTimeout(() => { if (onComplete) onComplete(); }, 1050);
+
+        } else if (chosen === 'happy') {
+          // 2. 開心亮晶晶鈴聲 (C5 - E5 - G5 - B5 - C6 閃耀琶音，持續約 0.95 秒)
+          const notes = [523.25, 659.25, 783.99, 987.77, 1046.50];
+          notes.forEach((freq, idx) => {
+            const t = now + idx * 0.085;
+            const osc = audioCtx.createOscillator();
+            const overtone = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, t);
+
+            overtone.type = 'triangle';
+            overtone.frequency.setValueAtTime(freq * 2, t);
+
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.18, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+
+            osc.connect(gain);
+            overtone.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(t);
+            overtone.start(t);
+            osc.stop(t + 0.46);
+            overtone.stop(t + 0.46);
+          });
+          setTimeout(() => { if (onComplete) onComplete(); }, 950);
+
+        } else {
+          // 3. 歡樂慶祝小短曲 (G4 - C5 - E5 - G5 - E5 - G5，持續約 1.05 秒)
+          const melody = [
+            { f: 392.00, t: 0.00, d: 0.14 },
+            { f: 523.25, t: 0.13, d: 0.14 },
+            { f: 659.25, t: 0.26, d: 0.14 },
+            { f: 783.99, t: 0.39, d: 0.22 },
+            { f: 659.25, t: 0.62, d: 0.14 },
+            { f: 1046.50, t: 0.76, d: 0.34 }
+          ];
+          melody.forEach(item => {
+            const t = now + item.t;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(item.f, t);
+
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.22, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + item.d + 0.12);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + item.d + 0.13);
+          });
+          setTimeout(() => { if (onComplete) onComplete(); }, 1080);
+        }
+      } catch (e) {
+        setTimeout(() => { if (onComplete) onComplete(); }, 200);
+      }
+    }
+
+    // ==========================================
+    // 4. 多層次台灣國語 (zh-TW) 語音引擎 (支援 女生 / 男生 / 小孩)
+    // ==========================================
+    const audioCache = new Map();
+    let currentPlayingAudio = null;
+    let activeSpeechToken = 0;
+
+    function setSpeakingIndicator(active) {
+      const dot = document.getElementById('speaking-dot');
+      if (!dot) return;
+      if (active) {
+        dot.classList.remove('opacity-30');
+        dot.classList.add('opacity-100', 'scale-125');
+      } else {
+        dot.classList.add('opacity-30');
+        dot.classList.remove('opacity-100', 'scale-125');
+      }
+    }
+
+    function stopCurrentSpeech() {
+      activeSpeechToken += 1;
+      if (currentPlayingAudio) {
+        try {
+          currentPlayingAudio.onended = null;
+          currentPlayingAudio.onerror = null;
+          currentPlayingAudio.pause();
+          currentPlayingAudio.currentTime = 0;
+        } catch (e) {}
+        currentPlayingAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+      setSpeakingIndicator(false);
+    }
+
+    /**
+     * 根據目前選擇的角色（女生 / 男生 / 小孩）取得對應的音調與語速參數
+     */
+    function getCharacterVoiceProfile() {
+      const baseRate = state.speechRate;
+      if (state.voiceCharacter === 'male') {
+        return {
+          // 關閉 preservesPitch 並降低播放速率可產生自然沉穩的男聲共鳴
+          cloudRate: Math.max(0.72, baseRate * 0.85),
+          preservesPitch: false,
+          synthPitch: 0.72,
+          synthRate: Math.max(0.75, baseRate * 0.94),
+          preferMaleSystemVoice: true
+        };
+      }
+      if (state.voiceCharacter === 'child') {
+        return {
+          // 關閉 preservesPitch 並提高播放速率可產生清脆活潑的可愛童聲
+          cloudRate: Math.min(1.45, baseRate * 1.18),
+          preservesPitch: false,
+          synthPitch: 1.48,
+          synthRate: Math.min(1.35, baseRate * 1.06),
+          preferMaleSystemVoice: false
+        };
+      }
+      // 預設：溫柔女生聲音
+      return {
+        cloudRate: baseRate * 1.0,
+        preservesPitch: true,
+        synthPitch: 1.04,
+        synthRate: baseRate * 1.0,
+        preferMaleSystemVoice: false
+      };
+    }
+
+    /**
+     * 核心發音函式：
+     * 優先使用雲端台灣國語 (zh-TW)，透過 preservesPitch = false 實現免安裝變聲（女生/男生/小孩），
+     * 並內建多層備援與安全計時器，確保在任何語系的電腦上都能穩定發聲與回呼。
+     */
+    function speakTaiwanMandarin(text, onDone) {
+      stopCurrentSpeech();
+      const token = activeSpeechToken;
+      const profile = getCharacterVoiceProfile();
+
+      let finished = false;
+      let fallbackTimer = null;
+
+      const finishOnce = () => {
+        if (finished) return;
+        finished = true;
+        if (fallbackTimer) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        if (token === activeSpeechToken) {
+          setSpeakingIndicator(false);
+        }
+        if (typeof onDone === 'function' && token === activeSpeechToken) {
+          onDone();
+        }
+      };
+
+      setSpeakingIndicator(true);
+
+      // 安全逾時計時器：避免網路延遲導致接龍或自動數數卡住
+      const estimatedMs = Math.max(2400, text.length * 480 + 1600);
+      fallbackTimer = setTimeout(finishOnce, estimatedMs);
+
+      const encoded = encodeURIComponent(text);
+      const urls = [
+        `https://translate.google.com/translate_tts?ie=UTF-8&tl=zh-TW&client=tw-ob&q=${encoded}`,
+        `https://dict.youdao.com/dictvoice?audio=${encoded}&le=zh`
+      ];
+
+      function tryLocalChineseSynth() {
+        if (token !== activeSpeechToken) return;
+        if (!('speechSynthesis' in window)) {
+          finishOnce();
+          return;
+        }
+
+        const voices = window.speechSynthesis.getVoices() || [];
+        // 嚴格篩選中文語音，絕不使用法文或英文語音
+        const zhVoices = voices.filter(v =>
+          v.lang && v.lang.toLowerCase().startsWith('zh')
+        );
+
+        if (zhVoices.length === 0) {
+          finishOnce();
+          return;
+        }
+
+        let chosenVoice =
+          zhVoices.find(v => v.lang.toLowerCase().includes('tw')) ||
+          zhVoices.find(v => v.lang.toLowerCase().includes('hk')) ||
+          zhVoices[0];
+
+        if (profile.preferMaleSystemVoice) {
+          const maleCandidate = zhVoices.find(v =>
+            /male|yunjhe|zhiwei|kangkang|yunyang|男/i.test(v.name)
+          );
+          if (maleCandidate) chosenVoice = maleCandidate;
+        }
+
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.voice = chosenVoice;
+          utter.lang = chosenVoice.lang || 'zh-TW';
+          utter.pitch = profile.synthPitch;
+          utter.rate = profile.synthRate;
+          utter.onend = finishOnce;
+          utter.onerror = finishOnce;
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          finishOnce();
+        }
+      }
+
+      function tryCloudAudio(index) {
+        if (token !== activeSpeechToken) return;
+        if (index >= urls.length) {
+          tryLocalChineseSynth();
+          return;
+        }
+
+        try {
+          const audio = new Audio(urls[index]);
+          audio.preload = 'auto';
+          // 關鍵設定：關閉音高鎖定，讓 playbackRate 能自然調整出男聲低沉與童聲清亮效果
+          audio.preservesPitch = profile.preservesPitch;
+          audio.mozPreservesPitch = profile.preservesPitch;
+          audio.webkitPreservesPitch = profile.preservesPitch;
+          audio.playbackRate = profile.cloudRate;
+
+          currentPlayingAudio = audio;
+
+          audio.onended = () => {
+            if (currentPlayingAudio === audio) {
+              currentPlayingAudio = null;
+            }
+            finishOnce();
+          };
+
+          audio.onerror = () => {
+            if (currentPlayingAudio === audio) {
+              currentPlayingAudio = null;
+            }
+            tryCloudAudio(index + 1);
+          };
+
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {
+              if (currentPlayingAudio === audio) {
+                currentPlayingAudio = null;
+              }
+              tryCloudAudio(index + 1);
+            });
+          }
+        } catch (err) {
+          tryCloudAudio(index + 1);
+        }
+      }
+
+      tryCloudAudio(0);
+    }
+
+    // ==========================================
+    // 5. 畫面渲染與特效輔助函式
+    // ==========================================
+    function renderGrid() {
+      const grid = document.getElementById('number-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      NUMBER_DATA.forEach(item => {
+        const theme = ROW_THEMES[item.row];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `tile-${item.num}`;
+        btn.dataset.num = item.num;
+        btn.setAttribute('aria-label', `${item.num} ${item.zh}`);
+
+        const borderClass = item.isTen ? `border-2 ${theme.tenBorder}` : `border ${theme.border}`;
+        btn.className = [
+          'number-tile relative rounded-xl sm:rounded-2xl py-2 sm:py-3 px-1',
+          'flex flex-col items-center justify-center transition-all duration-150',
+          'hover:scale-105 hover:shadow-sm active:scale-95 cursor-pointer',
+          theme.bg,
+          borderClass
+        ].join(' ');
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'text-base sm:text-xl md:text-2xl font-extrabold leading-tight tracking-tight';
+        numSpan.textContent = item.num;
+
+        const hanziSpan = document.createElement('span');
+        hanziSpan.className = `tile-hanzi text-[10px] sm:text-xs font-bold text-[#6E685F] mt-0.5 leading-none ${
+          state.showHanzi ? '' : 'hidden'
+        }`;
+        hanziSpan.textContent = item.zh;
+
+        btn.appendChild(numSpan);
+        btn.appendChild(hanziSpan);
+
+        btn.addEventListener('click', e => handleTileClick(item.num, e));
+        grid.appendChild(btn);
+      });
+
+      highlightActiveTile(state.selectedNum);
+    }
+
+    function highlightActiveTile(num) {
+      document.querySelectorAll('.number-tile').forEach(el => {
+        el.classList.remove('tile-active');
+      });
+      const target = document.getElementById(`tile-${num}`);
+      if (target) {
+        target.classList.add('tile-active');
+      }
+    }
+
+    function updateDisplayCard(num, revealText = true) {
+      const data = NUMBER_DATA[num - 1];
+      if (!data) return;
+      const digitEl = document.getElementById('active-digit');
+      const hanziEl = document.getElementById('active-hanzi');
+
+      if (revealText) {
+        digitEl.textContent = data.num;
+        hanziEl.textContent = data.zh;
+      } else {
+        digitEl.textContent = '？';
+        hanziEl.textContent = '請聽聲音找數字';
+      }
+    }
+
+    function setPromptBubble(htmlText, styleType = 'info') {
+      const bubble = document.getElementById('prompt-bubble');
+      if (!bubble) return;
+
+      bubble.classList.remove(
+        'bg-[#F0F9FA]', 'border-[#BCE3E8]', 'text-[#1E5663]',
+        'bg-[#FEF9C3]', 'border-[#FDE047]', 'text-[#854D0E]',
+        'bg-[#DCFCE7]', 'border-[#86EFAC]', 'text-[#166534]',
+        'bg-[#FEE2E2]', 'border-[#FCA5A5]', 'text-[#991B1B]',
+        'praise-banner-anim'
+      );
+
+      if (styleType === 'praise') {
+        bubble.classList.add('bg-[#DCFCE7]', 'border-[#86EFAC]', 'text-[#166534]', 'praise-banner-anim');
+      } else if (styleType === 'warn') {
+        bubble.classList.add('bg-[#FEE2E2]', 'border-[#FCA5A5]', 'text-[#991B1B]');
+      } else if (styleType === 'highlight') {
+        bubble.classList.add('bg-[#FEF9C3]', 'border-[#FDE047]', 'text-[#854D0E]');
+      } else {
+        bubble.classList.add('bg-[#F0F9FA]', 'border-[#BCE3E8]', 'text-[#1E5663]');
+      }
+
+      void bubble.offsetWidth; // 觸發重繪以播放動畫
+      bubble.innerHTML = htmlText;
+    }
+
+    function spawnCelebrationStars(event) {
+      const emojis = ['⭐', '🌟', '🎉', '✨', '👏', '🎈'];
+      let originX = window.innerWidth / 2;
+      let originY = window.innerHeight / 2;
+
+      if (event && event.currentTarget) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        originX = rect.left + rect.width / 2;
+        originY = rect.top + rect.height / 2;
+      }
+
+      for (let i = 0; i < 6; i++) {
+        const star = document.createElement('div');
+        star.className = 'star-particle';
+        star.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        const offsetX = (Math.random() - 0.5) * 90;
+        const offsetY = (Math.random() - 0.5) * 30;
+        star.style.left = `${originX + offsetX}px`;
+        star.style.top = `${originY + offsetY}px`;
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 900);
+      }
+    }
+
+    // ==========================================
+    // 6. 三大互動學習模式邏輯
+    // ==========================================
+    function setMode(newMode) {
+      stopAutoPlay();
+      stopCurrentSpeech();
+      if (state.celebrationTimer) {
+        clearTimeout(state.celebrationTimer);
+        state.celebrationTimer = null;
+      }
+      state.isCelebrating = false;
+      state.mode = newMode;
+
+      // 更新模式按鈕外觀
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.remove('bg-[#FF7B54]', 'text-white', 'shadow-sm');
+        btn.classList.add('bg-[#FFF8EB]', 'text-[#5C554B]', 'border', 'border-[#EFE3CC]');
+      });
+      const activeBtn = document.getElementById(`mode-${newMode}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-[#FFF8EB]', 'text-[#5C554B]', 'border', 'border-[#EFE3CC]');
+        activeBtn.classList.add('bg-[#FF7B54]', 'text-white', 'shadow-sm');
+      }
+
+      // 清除接龍完成樣式
+      document.querySelectorAll('.number-tile').forEach(el => {
+        el.classList.remove('tile-completed', 'tile-wrong');
+      });
+
+      const subControls = document.getElementById('sub-controls');
+
+      if (newMode === 'free') {
+        subControls.classList.add('hidden');
+        subControls.classList.remove('flex');
+        updateDisplayCard(state.selectedNum, true);
+        highlightActiveTile(state.selectedNum);
+        setPromptBubble('點任何一個數字，就會唸給你聽喔！', 'info');
+      } else if (newMode === 'train') {
+        subControls.classList.remove('hidden');
+        subControls.classList.add('flex');
+        startRelayTrainMode();
+      } else if (newMode === 'quiz') {
+        subControls.classList.remove('hidden');
+        subControls.classList.add('flex');
+        startListenQuizMode();
+      }
+    }
+
+    function setGameRange(maxNum) {
+      state.gameMaxRange = maxNum;
+      if (state.mode === 'train') {
+        startRelayTrainMode();
+      } else if (state.mode === 'quiz') {
+        startListenQuizMode();
+      }
+    }
+
+    function renderRangeSelector(extraHtml = '') {
+      const subControls = document.getElementById('sub-controls');
+      const ranges = [20, 50, 100];
+      const buttonsHtml = ranges
+        .map(r => {
+          const active = state.gameMaxRange === r;
+          return `<button type="button" onclick="setGameRange(${r})"
+            class="px-2.5 py-1 rounded-lg font-bold transition-all ${
+              active
+                ? 'bg-[#38B2AC] text-white shadow-2xs'
+                : 'bg-[#F3F4F6] text-[#4B5563] hover:bg-[#E5E7EB]'
+            }">1~${r}</button>`;
+        })
+        .join('');
+
+      subControls.innerHTML = `
+        <span class="font-bold text-[#6E685F]">範圍：</span>
+        <div class="flex items-center gap-1">${buttonsHtml}</div>
+        ${extraHtml}
+      `;
+    }
+
+    // --- 模式 B：接龍數數 ---
+    function startRelayTrainMode() {
+      state.trainExpected = 1;
+      state.trainCompleted.clear();
+      document.querySelectorAll('.number-tile').forEach(el => {
+        el.classList.remove('tile-completed', 'tile-active');
+      });
+
+      renderRangeSelector(
+        `<span id="train-progress" class="ml-1 px-2.5 py-1 rounded-lg bg-[#FFF4D9] text-[#7A5612] font-extrabold">
+          進度：0 / ${state.gameMaxRange}
+        </span>`
+      );
+
+      updateDisplayCard(1, true);
+      setPromptBubble(
+        `🚂 接龍開始！請先找出數字 <span class="text-[#FF6B4A] font-black text-lg">1</span>（一）`,
+        'highlight'
+      );
+      speakTaiwanMandarin('請找出數字，一');
+    }
+
+    // --- 模式 C：聽音找數字 ---
+    function startListenQuizMode() {
+      state.quizScore = 0;
+      state.quizStreak = 0;
+      document.querySelectorAll('.number-tile').forEach(el => {
+        el.classList.remove('tile-active', 'tile-completed');
+      });
+      nextListenQuizQuestion();
+    }
+
+    function nextListenQuizQuestion() {
+      const target = Math.floor(Math.random() * state.gameMaxRange) + 1;
+      state.quizTarget = target;
+
+      renderRangeSelector(
+        `<button type="button" onclick="replayQuizTarget()"
+          class="ml-1 px-3 py-1 rounded-lg bg-[#FBD160] hover:bg-[#F9C43B] text-[#4A3B18] font-extrabold shadow-2xs">
+          🔊 再聽一次題目
+        </button>
+        <span class="px-2.5 py-1 rounded-lg bg-[#EBF8FF] text-[#2B6CB0] font-extrabold">
+          答對：${state.quizScore} 題
+        </span>`
+      );
+
+      updateDisplayCard(target, false);
+      setPromptBubble('👂 仔細聽喔！剛剛唸的是哪一個數字呢？', 'highlight');
+      speakTaiwanMandarin(NUMBER_DATA[target - 1].zh);
+    }
+
+    function replayQuizTarget() {
+      if (state.quizTarget) {
+        speakTaiwanMandarin(NUMBER_DATA[state.quizTarget - 1].zh);
+      }
+    }
+
+    /**
+     * 接龍數數與聽音找數字答對時的慶祝流程：
+     * 1. 隨機播放拍手 / 開心 / 歡樂音效
+     * 2. 音效結束後，隨機唸出「答對了」、「你很棒」、「你有仔細聽，很好」、「可頌加油」
+     * 3. 唸完後執行下一步 (onAfterPraise)
+     */
+    function triggerCorrectCelebration(event, onAfterPraise) {
+      state.isCelebrating = true;
+      spawnCelebrationStars(event);
+
+      const randomPraise = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
+      setPromptBubble(`🎉 <span class="text-base sm:text-lg font-black">${randomPraise}！</span>`, 'praise');
+
+      playRandomCelebrationSfx(() => {
+        speakTaiwanMandarin(randomPraise, () => {
+          state.celebrationTimer = setTimeout(() => {
+            state.isCelebrating = false;
+            if (typeof onAfterPraise === 'function') {
+              onAfterPraise();
+            }
+          }, 550);
+        });
+      });
+    }
+
+    // --- 數字方塊點擊主處理 ---
+    function handleTileClick(num, event) {
+      ensureAudioContext();
+      if (state.isAutoPlaying) {
+        stopAutoPlay();
+      }
+
+      const data = NUMBER_DATA[num - 1];
+      if (!data) return;
+
+      // 1. 自由點讀模式
+      if (state.mode === 'free') {
+        state.selectedNum = num;
+        playPopSound(0.95 + (num % 10) * 0.03);
+        highlightActiveTile(num);
+        updateDisplayCard(num, true);
+        setPromptBubble(`這是 <strong class="text-[#FF6B4A] text-lg">${num}</strong>，國字唸作「<strong>${data.zh}</strong>」`, 'info');
+        speakTaiwanMandarin(data.zh);
+        return;
+      }
+
+      // 若正在播放慶祝音效或鼓勵語音，避免重複連點打斷
+      if (state.isCelebrating) return;
+
+      // 2. 接龍數數模式
+      if (state.mode === 'train') {
+        if (num === state.trainExpected) {
+          state.selectedNum = num;
+          state.trainCompleted.add(num);
+          highlightActiveTile(num);
+          updateDisplayCard(num, true);
+
+          const tileEl = document.getElementById(`tile-${num}`);
+          if (tileEl) tileEl.classList.add('tile-completed');
+
+          const progEl = document.getElementById('train-progress');
+          if (progEl) {
+            progEl.textContent = `進度：${num} / ${state.gameMaxRange}`;
+          }
+
+          const nextNum = num + 1;
+          triggerCorrectCelebration(event, () => {
+            if (nextNum > state.gameMaxRange) {
+              setPromptBubble(
+                `🏆 太厲害了！你已經從 1 接龍數到 ${state.gameMaxRange} 囉！`,
+                'praise'
+              );
+              speakTaiwanMandarin(`太厲害了，全部接龍完成！`);
+            } else {
+              state.trainExpected = nextNum;
+              const nextZh = NUMBER_DATA[nextNum - 1].zh;
+              setPromptBubble(
+                `🚂 接著請找出下一個數字：<span class="text-[#FF6B4A] font-black text-lg">${nextNum}</span>（${nextZh}）`,
+                'highlight'
+              );
+              speakTaiwanMandarin(nextZh);
+            }
+          });
+        } else {
+          // 選錯數字時給予溫和提示並唸出點到的數字
+          playGentleErrorSound();
+          const tileEl = document.getElementById(`tile-${num}`);
+          if (tileEl) {
+            tileEl.classList.remove('tile-wrong');
+            void tileEl.offsetWidth;
+            tileEl.classList.add('tile-wrong');
+          }
+          const expectedZh = NUMBER_DATA[state.trainExpected - 1].zh;
+          setPromptBubble(
+            `你點的是 <strong>${num}（${data.zh}）</strong>，我們要找的是 <strong class="text-[#FF6B4A]">${state.trainExpected}（${expectedZh}）</strong> 喔！`,
+            'warn'
+          );
+          speakTaiwanMandarin(`這是${data.zh}，請找${expectedZh}`);
+        }
+        return;
+      }
+
+      // 3. 聽音找數字模式
+      if (state.mode === 'quiz') {
+        if (num === state.quizTarget) {
+          state.selectedNum = num;
+          state.quizScore += 1;
+          state.quizStreak += 1;
+          highlightActiveTile(num);
+          updateDisplayCard(num, true);
+
+          triggerCorrectCelebration(event, () => {
+            nextListenQuizQuestion();
+          });
+        } else {
+          state.quizStreak = 0;
+          playGentleErrorSound();
+          const tileEl = document.getElementById(`tile-${num}`);
+          if (tileEl) {
+            tileEl.classList.remove('tile-wrong');
+            void tileEl.offsetWidth;
+            tileEl.classList.add('tile-wrong');
+          }
+          const targetZh = NUMBER_DATA[state.quizTarget - 1].zh;
+          setPromptBubble(
+            `你點的是 <strong>${num}（${data.zh}）</strong>，再聽一次題目找找看！`,
+            'warn'
+          );
+          speakTaiwanMandarin(`這是${data.zh}，再聽一次，${targetZh}`);
+        }
+      }
+    }
+
+    // ==========================================
+    // 7. 控制列功能 (重聽、自動數數、角色、語速、開關)
+    // ==========================================
+    function replayCurrent() {
+      ensureAudioContext();
+      if (state.mode === 'quiz' && state.quizTarget) {
+        replayQuizTarget();
+        return;
+      }
+      if (state.mode === 'train') {
+        const zh = NUMBER_DATA[state.trainExpected - 1].zh;
+        speakTaiwanMandarin(zh);
+        return;
+      }
+      const data = NUMBER_DATA[state.selectedNum - 1];
+      if (data) {
+        highlightActiveTile(data.num);
+        speakTaiwanMandarin(data.zh);
+      }
+    }
+
+    function toggleAutoPlay() {
+      ensureAudioContext();
+      if (state.isAutoPlaying) {
+        stopAutoPlay();
+        return;
+      }
+      if (state.mode !== 'free') {
+        setMode('free');
+      }
+
+      state.isAutoPlaying = true;
+      const btn = document.getElementById('auto-play-btn');
+      const icon = document.getElementById('auto-play-icon');
+      const label = document.getElementById('auto-play-label');
+
+      btn.classList.remove('from-[#38B2AC]', 'to-[#2C9A94]');
+      btn.classList.add('from-[#F56565]', 'to-[#E53E3E]');
+      icon.textContent = '⏹';
+      label.textContent = '停止自動數數';
+
+      let current = state.selectedNum >= 100 ? 1 : state.selectedNum;
+
+      function stepAutoCount() {
+        if (!state.isAutoPlaying) return;
+        const data = NUMBER_DATA[current - 1];
+        state.selectedNum = current;
+        highlightActiveTile(current);
+        updateDisplayCard(current, true);
+        setPromptBubble(`🎵 自動數數中：<strong class="text-[#FF6B4A] text-lg">${current}</strong>（${data.zh}）`, 'info');
+
+        // 捲動使目前數字保持在可視範圍內
+        const tileEl = document.getElementById(`tile-${current}`);
+        if (tileEl) {
+          tileEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        speakTaiwanMandarin(data.zh, () => {
+          if (!state.isAutoPlaying) return;
+          if (current >= 100) {
+            stopAutoPlay();
+            playSuccessChime();
+            setPromptBubble('🎉 已經從 1 數到 100 囉！好棒！', 'praise');
+            return;
+          }
+          current += 1;
+          state.autoPlayTimer = setTimeout(stepAutoCount, 320);
+        });
+      }
+
+      stepAutoCount();
+    }
+
+    function stopAutoPlay() {
+      state.isAutoPlaying = false;
+      if (state.autoPlayTimer) {
+        clearTimeout(state.autoPlayTimer);
+        state.autoPlayTimer = null;
+      }
+      stopCurrentSpeech();
+
+      const btn = document.getElementById('auto-play-btn');
+      const icon = document.getElementById('auto-play-icon');
+      const label = document.getElementById('auto-play-label');
+      if (btn && icon && label) {
+        btn.classList.remove('from-[#F56565]', 'to-[#E53E3E]');
+        btn.classList.add('from-[#38B2AC]', 'to-[#2C9A94]');
+        icon.textContent = '▶';
+        label.textContent = '自動從 1 數到 100';
+      }
+    }
+
+    function setVoiceCharacter(character) {
+      ensureAudioContext();
+      state.voiceCharacter = character;
+
+      document.querySelectorAll('.char-btn').forEach(btn => {
+        btn.classList.remove('bg-[#FF7B54]', 'text-white', 'shadow-2xs');
+        btn.classList.add('text-[#5C554B]', 'hover:bg-[#FDECCE]');
+      });
+
+      const activeCharBtn = document.getElementById(`char-${character}`);
+      if (activeCharBtn) {
+        activeCharBtn.classList.remove('text-[#5C554B]', 'hover:bg-[#FDECCE]');
+        activeCharBtn.classList.add('bg-[#FF7B54]', 'text-white', 'shadow-2xs');
+      }
+
+      const greetings = {
+        female: '你好，我是女生聲音，一起來數數字吧！',
+        male: '你好，我是男生聲音，一起來數數字吧！',
+        child: '嗨！我是小朋友的聲音，我們一起玩吧！'
+      };
+      speakTaiwanMandarin(greetings[character]);
+    }
+
+    function testVoice() {
+      ensureAudioContext();
+      const samples = {
+        female: '一、二、三、四、五，台灣國語發音正常！',
+        male: '一、二、三、四、五，男生聲音準備好了！',
+        child: '一、二、三、四、五，可頌加油！'
+      };
+      speakTaiwanMandarin(samples[state.voiceCharacter]);
+    }
+
+    function onRateChange() {
+      const sel = document.getElementById('rate-select');
+      if (sel) {
+        state.speechRate = parseFloat(sel.value) || 1.0;
+      }
+    }
+
+    function toggleShowHanzi() {
+      state.showHanzi = !state.showHanzi;
+      const btn = document.getElementById('toggle-hanzi-btn');
+      if (btn) {
+        btn.textContent = `顯示國字：${state.showHanzi ? '開' : '關'}`;
+      }
+      document.querySelectorAll('.tile-hanzi').forEach(el => {
+        el.classList.toggle('hidden', !state.showHanzi);
+      });
+    }
+
+    function toggleSfx() {
+      state.sfxEnabled = !state.sfxEnabled;
+      const btn = document.getElementById('toggle-sfx-btn');
+      if (btn) {
+        btn.textContent = `音效：${state.sfxEnabled ? '開' : '關'}`;
+        if (state.sfxEnabled) {
+          btn.classList.remove('bg-[#F3F4F6]', 'text-[#6B7280]', 'border-[#D1D5DB]');
+          btn.classList.add('bg-[#FFF4D9]', 'text-[#7A5612]', 'border-[#F5D28C]');
+          playPopSound(1.2);
+        } else {
+          btn.classList.remove('bg-[#FFF4D9]', 'text-[#7A5612]', 'border-[#F5D28C]');
+          btn.classList.add('bg-[#F3F4F6]', 'text-[#6B7280]', 'border-[#D1D5DB]');
+        }
+      }
+    }
+
+    // ==========================================
+    // 8. 初始化啟動
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderGrid();
+      updateDisplayCard(1, true);
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => {
+          window.speechSynthesis.getVoices();
+        };
+      }
+    });
+  </script>
+</body>
+</html>
